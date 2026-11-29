@@ -823,7 +823,7 @@ Returns `count`.
 */
 size_t Q_strnlcpy(char *dst, const char *src, size_t count, size_t size)
 {
-    size_t ret = min(count, strlen(src));
+    size_t ret = strnlen(src, count);
 
     if (size) {
         size_t len = min(ret, size - 1);
