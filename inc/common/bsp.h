@@ -245,6 +245,7 @@ typedef struct {
     int         refcount;
 
     unsigned    checksum;
+    unsigned    checksum_crc32;
 
     memhunk_t   hunk;
 

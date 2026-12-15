@@ -305,13 +305,21 @@ void CL_RegisterBspModels(void)
         Com_Error(ERR_DROP, "Couldn't load %s: %s", name, BSP_ErrorString(ret));
     }
 
-    if (cl.bsp->checksum != Q_atoi(cl.configstrings[cl.csr.mapchecksum])) {
+    char    *checksum_end;
+    /* The checksum string may be signed or unsigned - use strtoll() to ensure we don't exceed the range in either case,
+     * and just take the lower 32 bits */
+    unsigned server_checksum = (unsigned)strtoll(cl.configstrings[cl.csr.mapchecksum], &checksum_end, 10);
+    unsigned bsp_checksum =
+        (cls.serverProtocol == PROTOCOL_VERSION_KEX_DEMOS || cls.serverProtocol == PROTOCOL_VERSION_KEX)
+            ? cl.bsp->checksum_crc32
+            : cl.bsp->checksum;
+    if (bsp_checksum != server_checksum) {
         if (cls.demo.playback) {
             Com_WPrintf("Local map version differs from demo: %i != %s\n",
-                        cl.bsp->checksum, cl.configstrings[cl.csr.mapchecksum]);
+                        bsp_checksum, cl.configstrings[cl.csr.mapchecksum]);
         } else {
             Com_Error(ERR_DROP, "Local map version differs from server: %i != %s",
-                      cl.bsp->checksum, cl.configstrings[cl.csr.mapchecksum]);
+                      bsp_checksum, cl.configstrings[cl.csr.mapchecksum]);
         }
     }
 

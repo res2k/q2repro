@@ -24,6 +24,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "common/bsp.h"
 #include "common/cmd.h"
 #include "common/common.h"
+#include "common/crc.h"
 #include "common/cvar.h"
 #include "common/files.h"
 #include "common/intreadwrite.h"
@@ -185,6 +186,7 @@ static void BSP_PrintStats(const bsp_t *bsp)
         Com_Printf("\n");
     }
     Com_Printf("Checksum : %#x\n", bsp->checksum);
+    Com_Printf("CRC32    : %#x\n", bsp->checksum_crc32);
 
     Com_Printf("------------------\n");
 }
@@ -921,6 +923,7 @@ int BSP_Load(const char *name, bsp_t **bsp_p)
 
     // calculate the checksum
     bsp->checksum = Com_BlockChecksum(buf, filelen);
+    bsp->checksum_crc32 = CRC32_Block(buf, filelen);
 
     // load all lumps
     for (i = 0; i < q_countof(bsp_lumps); i++) {
