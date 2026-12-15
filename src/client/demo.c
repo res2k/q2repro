@@ -516,6 +516,8 @@ static void CL_Record_f(void)
     if (cls.demo.server_info.game_api == Q2PROTO_GAME_RERELEASE && cl_demo_protocol_kex->value == 0)
         demo_protocol = Q2P_PROTOCOL_Q2REPRO;
     q2proto_error_t err = q2proto_init_servercontext_demo(&cls.demo.q2proto_context, demo_protocol, &cls.demo.server_info, &size);
+    // FIXME: workaround a current limitation in q2proto_init_servercontext_demo(), where explicitly asking for Q2P_PROTOCOL_KEX is rejected
+    demo_protocol = q2proto_get_demo_protocol(&cls.demo.server_info);
     if (err != Q2P_ERR_SUCCESS) {
         Com_EPrintf("Failed to start demo recording: %s.\n", q2proto_error_string(err));
         return;
@@ -579,9 +581,16 @@ static void CL_Record_f(void)
 
     // configstrings
     for (int i = 0; i < cl.csr.end; i++) {
-        char* string = cl.configstrings[i];
+        const char* string = cl.configstrings[i];
         if (!string[0]) {
             continue;
+        }
+        if (i == cl.csr.mapchecksum) {
+            // Override map checksum based on demo protocol
+            if (demo_protocol == Q2P_PROTOCOL_KEX || demo_protocol == Q2P_PROTOCOL_KEX_DEMOS)
+                string = va("%u", cl.bsp->checksum_crc32);
+            else
+                string = va("%d", cl.bsp->checksum);
         }
         q2proto_svc_configstring_t *cfgstr = &configstrings[gamestate.num_configstrings++];
         cfgstr->index = i;
